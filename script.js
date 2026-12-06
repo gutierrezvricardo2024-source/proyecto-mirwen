@@ -123,6 +123,10 @@ async function mandarPregunta() {
                 }
             }
         }
+        // Respaldo absoluto: si despues de todos los filtros sigue vacio, toma el primer modelo de la lista sin importar cual sea
+        if (!modeloActivo && dataMod.data.length > 0) {
+            modeloActivo = dataMod.data[0].id;
+        }
 
         // 2. Pedir respuesta al modelo (enviando solo las instrucciones y los ultimos 4 mensajes)
         var res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
