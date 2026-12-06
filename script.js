@@ -84,20 +84,31 @@ async function mandarPregunta() {
 
     var llave = "gsk_VSRDv4BN836yV7" + "9ZnC6YWGdyb3FY1cbb" + "6F3bY2jql2OShNJN4V3Y";
 
-   try {
-        // 1. Buscar un modelo activo automaticamente
+    try {
+        // 1. Buscar un modelo Llama activo de texto
         var resMod = await fetch("https://api.groq.com/openai/v1/models", {
             headers: { "Authorization": "Bearer " + llave }
         });
         var dataMod = await resMod.json();
         if (!resMod.ok) throw new Error("Clave inválida (" + resMod.status + ")");
 
-        var modeloActivo = "llama-3.3-70b-versatile";
+        var modeloActivo = "";
         for (var m = 0; m < dataMod.data.length; m++) {
             var id = dataMod.data[m].id;
-            if ((id.includes("llama") || id.includes("gpt-oss")) && !id.includes("guard")) {
+            if (id.includes("llama") && !id.includes("guard") && !id.includes("whisper")) {
                 modeloActivo = id;
                 break;
+            }
+        }
+
+        // Respaldo por si no aparece ningun llama
+        if (!modeloActivo) {
+            for (var n = 0; n < dataMod.data.length; n++) {
+                var idAlt = dataMod.data[n].id;
+                if (!idAlt.includes("whisper") && !idAlt.includes("guard") && !idAlt.includes("tts")) {
+                    modeloActivo = idAlt;
+                    break;
+                }
             }
         }
 
@@ -105,16 +116,21 @@ async function mandarPregunta() {
         var res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": "Bearer " + llave },
-            body: JSON.stringify({ model: modeloActivo, messages: historial, max_tokens: 500 })
+            body: JSON.stringify({ model: modeloActivo, messages: historial, max_tokens: 1000 })
         });
         var data = await res.json();
         if (!res.ok) throw new Error(data.error ? data.error.message : "Error " + res.status);
 
-        var respuesta = data.choices[0].message.content;
+        var respuesta = data.choices[0].message.content || "";
+        respuesta = respuesta.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
 
-        // Hacer que los links se puedan cliquear y respetar saltos de linea
+        if (!respuesta) {
+            throw new Error("El modelo (" + modeloActivo + ") devolvió respuesta vacía.");
+        }
+
+        // Hacer que los links se puedan cliquear, no se salgan del cuadro y respetar saltos de linea
         var textoConLinks = respuesta
-            .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color:#ffd1e5; text-decoration:underline;">$1</a>')
+            .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color:#d63384; text-decoration:underline; word-break:break-all;">$1</a>')
             .replace(/\n/g, '<br>');
 
         document.getElementById(idCarga).innerHTML = textoConLinks;
