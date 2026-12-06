@@ -89,8 +89,10 @@ async function mandarPregunta() {
         var resMod = await fetch("https://api.groq.com/openai/v1/models", {
             headers: { "Authorization": "Bearer " + llave }
         });
-        var dataMod = await resMod.json();
+       var dataMod = await resMod.json();
         if (!resMod.ok) throw new Error("Clave inválida (" + resMod.status + ")");
+
+        dataMod.data.sort(function(a, b) { return a.id.localeCompare(b.id); });
 
         var modeloActivo = "";
         for (var m = 0; m < dataMod.data.length; m++) {
