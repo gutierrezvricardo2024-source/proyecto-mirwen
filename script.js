@@ -59,7 +59,7 @@ var input = document.getElementById('cajaTexto');
 
 var historial = [{
     role: "system",
-    content: "Eres Mírwen, una asistente virtual amable experta en embarazo. Responde corto y claro (máximo 100 palabras), sin usar asteriscos. Recuerda al final consultar a un médico cuando sea necesario. Cuando sean necesarias las guías, pon exactamente estos links para ayudarlas sobre ese tema: https://www.imss.gob.mx/sites/all/statics/maternidad/pdf/cartillaEmbarazo.pdf ,https://pronamsalud.csg.gob.mx/pronam-primeros-1000-dias.pdf , https://www.unicef.org/panama/media/4561/file/Tu%20amor%20y%20cuidado%20son%20muy%20importantes%20para%20el%20progreso%20de%20tu%20hija%20o%20hijo..pdf, y finalmente cuando muestres los sitios se conciente del exceso de link haz un salto de pagina."
+    content: "Eres Mírwen, una asistente virtual amable experta en embarazo y a sus sintomas. Responde corto y claro (máximo 100 palabras), sin usar asteriscos. Recuerda al final consultar a un médico cuando sea necesario. Cuando sean necesarias las guías, pon exactamente estos links para ayudarlas sobre ese tema: https://www.imss.gob.mx/sites/all/statics/maternidad/pdf/cartillaEmbarazo.pdf ,https://pronamsalud.csg.gob.mx/pronam-primeros-1000-dias.pdf , https://www.unicef.org/panama/media/4561/file/Tu%20amor%20y%20cuidado%20son%20muy%20importantes%20para%20el%20progreso%20de%20tu%20hija%20o%20hijo..pdf, y finalmente cuando muestres los sitios se conciente del exceso de link haz un salto de pagina."
 }];
 
 // Abrir y cerrar ventana del chat
@@ -84,37 +84,34 @@ async function mandarPregunta() {
 
     var llave = "gsk_VSRDv4BN836yV7" + "9ZnC6YWGdyb3FY1cbb" + "6F3bY2jql2OShNJN4V3Y";
 
-    try {
-        // 1. Buscar un modelo activo automaticamente
-        var resMod = await fetch("https://api.groq.com/openai/v1/models", {
-            headers: { "Authorization": "Bearer " + llave }
-        });
-        var dataMod = await resMod.json();
-        if (!resMod.ok) throw new Error("Clave inválida (" + resMod.status + ")");
-
-        var modeloActivo = "llama-3.3-70b-versatile";
-        for (var m = 0; m < dataMod.data.length; m++) {
-            var id = dataMod.data[m].id;
-            if ((id.includes("llama") || id.includes("gpt-oss")) && !id.includes("guard")) {
-                modeloActivo = id;
-                break;
-            }
-        }
-
-        // 2. Pedir respuesta al modelo
+   try {
+        // Pedir respuesta directamente a un modelo estable de texto
         var res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
-            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + llave },
-            body: JSON.stringify({ model: modeloActivo, messages: historial, max_tokens: 500 })
+            headers: { 
+                "Content-Type": "application/json", 
+                "Authorization": "Bearer " + llave 
+            },
+            body: JSON.stringify({ 
+                model: "llama-3.3-70b-versatile", 
+                messages: historial, 
+                max_tokens: 500 
+            })
         });
+        
         var data = await res.json();
         if (!res.ok) throw new Error(data.error ? data.error.message : "Error " + res.status);
 
         var respuesta = data.choices[0].message.content;
 
+        // Si por alguna razón viene vacío, avisar
+        if (!respuesta || respuesta.trim() === "") {
+            throw new Error("El modelo devolvió una respuesta vacía.");
+        }
+
         // Hacer que los links se puedan cliquear y respetar saltos de linea
         var textoConLinks = respuesta
-            .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color:#ffd1e5; text-decoration:underline;">$1</a>')
+            .replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color:#d63384; text-decoration:underline; word-break:break-all;">$1</a>')
             .replace(/\n/g, '<br>');
 
         document.getElementById(idCarga).innerHTML = textoConLinks;
