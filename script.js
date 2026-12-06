@@ -95,7 +95,9 @@ async function mandarPregunta() {
         var modeloActivo = "";
         for (var m = 0; m < dataMod.data.length; m++) {
             var id = dataMod.data[m].id;
-            if (id.includes("llama") && !id.includes("guard") && !id.includes("whisper")) {
+            // Busca especificamente modelos de chat normales (llama o gemma)
+            if ((id.includes("llama") || id.includes("gemma")) && 
+                !id.includes("guard") && !id.includes("whisper") && !id.includes("vision")) {
                 modeloActivo = id;
                 break;
             }
