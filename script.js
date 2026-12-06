@@ -95,7 +95,7 @@ async function mandarPregunta() {
         dataMod.data.sort(function(a, b) { return a.id.localeCompare(b.id); });
 
         var modeloActivo = "";
-        // Primero busca un modelo grande de Llama (70b, maverick o scout) para mejor comprension
+        // 1. Primero busca un modelo grande de Llama
         for (var m = 0; m < dataMod.data.length; m++) {
             var id = dataMod.data[m].id;
             if (id.includes("llama") && (id.includes("70b") || id.includes("maverick") || id.includes("scout")) && !id.includes("guard")) {
@@ -103,7 +103,7 @@ async function mandarPregunta() {
                 break;
             }
         }
-        // Si no hay uno grande, toma cualquier modelo de chat Llama o Gemma activo
+        // 2. Si no hay uno grande, busca cualquier Llama o Gemma de chat
         if (!modeloActivo) {
             for (var n = 0; n < dataMod.data.length; n++) {
                 var id2 = dataMod.data[n].id;
@@ -113,12 +113,26 @@ async function mandarPregunta() {
                 }
             }
         }
+        // 3. Respaldo final: si sigue vacio, toma el primer modelo disponible que no sea audio/voz/guardia
+        if (!modeloActivo) {
+            for (var p = 0; p < dataMod.data.length; p++) {
+                var id3 = dataMod.data[p].id;
+                if (!id3.includes("whisper") && !id3.includes("guard") && !id3.includes("tts") && !id3.includes("orpheus")) {
+                    modeloActivo = id3;
+                    break;
+                }
+            }
+        }
 
-        // 2. Pedir respuesta al modelo
+        // 2. Pedir respuesta al modelo (enviando solo las instrucciones y los ultimos 4 mensajes)
         var res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": "Bearer " + llave },
-            body: JSON.stringify({ model: modeloActivo, messages: historial, max_tokens: 1000 })
+            body: JSON.stringify({ 
+                model: modeloActivo, 
+                messages: [historial[0]].concat(historial.slice(-4)), 
+                max_tokens: 500 
+            })
         });
         var data = await res.json();
         if (!res.ok) throw new Error(data.error ? data.error.message : "Error " + res.status);
